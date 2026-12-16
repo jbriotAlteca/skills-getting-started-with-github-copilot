@@ -1,3 +1,5 @@
+from concurrent.futures import ThreadPoolExecutor
+
 from src.app import activities
 
 
@@ -29,6 +31,22 @@ def test_signup_adds_new_email_to_participants(client):
     # Assert
     assert response.status_code == 200
     assert email in activities[activity_name]["participants"]
+
+
+def test_concurrent_signup_only_adds_email_once(client):
+    activity_name = "Art Club"
+    email = "concurrent.student@mergington.edu"
+
+    def signup():
+        return client.post(
+            f"/activities/{activity_name}/signup", params={"email": email}
+        )
+
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        responses = list(executor.map(lambda _: signup(), range(2)))
+
+    assert sorted(response.status_code for response in responses) == [200, 400]
+    assert activities[activity_name]["participants"].count(email) == 1
 
 
 def test_signup_unknown_activity_returns_404(client):
