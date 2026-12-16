@@ -116,8 +116,8 @@ def remove_participant_from_activity(activity_name: str, email: str):
 
     activity = activities[activity_name]
 
-    if email not in activity["participants"]:
+    try:
+        activity["participants"].remove(email)
+    except ValueError:
         raise HTTPException(status_code=404, detail="Student is not signed up for this activity")
-
-    activity["participants"].remove(email)
     return {"message": f"Removed {email} from {activity_name}"}
